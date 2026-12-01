@@ -132,6 +132,12 @@ Look up comprehensive domain information using RDAP protocol with WHOIS fallback
 }
 ```
 
+### Lookup failures
+
+WHOIS transport errors, unsuccessful API payloads and diagnostic-only responses are errors, never evidence that a domain is registered. If both lookup methods fail, the MCP tool returns `isError: true`. A successful fallback retains the existing result shape and includes the primary error when applicable. When RDAP returns an authoritative not-found and WHOIS fails, the RDAP result remains `found: false` with `fallback_error`; that field means WHOIS did not confirm the result.
+
+WHOIS uses the DomainDetails HTTPS API. It no longer probes `localhost:3001` automatically. Diagnostics go to stderr; stdout is reserved for newline-delimited MCP JSON messages, as required by the [official transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
+
 ## Supported TLDs
 
 The server includes built-in registry detection for 50+ TLDs:
@@ -159,7 +165,10 @@ npm install
 # Build
 npm run build
 
-# Test locally
+# Run synthetic unit and actual stdio client tests (also builds first)
+npm test
+
+# Start locally
 node build/index.js
 ```
 
