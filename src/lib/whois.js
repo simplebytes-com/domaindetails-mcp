@@ -1,5 +1,14 @@
 import { RegistryDetector } from '../services/registry-detector.js';
 
+export class WhoisLookupError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = 'WhoisLookupError';
+    this.code = 'WHOIS_UPSTREAM_ERROR';
+    this.lookupStatus = 'unknown';
+  }
+}
+
 export class WhoisClient {
   constructor() {
     this.registryDetector = new RegistryDetector();
@@ -23,7 +32,7 @@ export class WhoisClient {
       const result = await this.queryWhoisServer(whoisServer, cleanDomain);
       
       // If result is already structured (from DomainDetails API), return it
-      if (result && typeof result === 'object' && result.parsedData) {
+      if (result && typeof result === 'object') {
         return this.formatApiResponse(result, cleanDomain);
       }
       
@@ -31,56 +40,63 @@ export class WhoisClient {
       return this.parseWhoisResponse(result, cleanDomain);
       
     } catch (error) {
-      throw new Error(`WHOIS lookup failed: ${error.message}`);
+      if (error instanceof WhoisLookupError) throw error;
+      throw new WhoisLookupError(`WHOIS lookup failed: ${error.message}`, { cause: error });
     }
   }
 
   async queryWhoisServer(server, domain) {
-    // Use DomainDetails.com backend API for WHOIS lookups
-    // This backend has proper WHOIS client implementation
-    const domainDetailsApiUrls = [
-      `https://api.domaindetails.com/api/whois?domain=${domain}`,
-      `http://localhost:3001/api/whois?domain=${domain}` // Fallback for local development
-    ];
-
-    for (const apiUrl of domainDetailsApiUrls) {
-      try {
-        const response = await fetch(apiUrl, {
-          method: 'GET',
-          headers: {
-            'User-Agent': 'RDAP-MCP-Server/1.0.0',
-            'Accept': 'application/json'
-          },
-          signal: AbortSignal.timeout(this.timeout)
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          
-          // Return the full structured response from DomainDetails API
-          if (data.parsedData || data.rawData) {
-            return data;  // Return the entire structured response
-          }
-        }
-      } catch (error) {
-        console.warn(`Failed to query DomainDetails API at ${apiUrl}: ${error.message}`);
-        continue;
+    // Never silently send production lookups to a service on the user's machine.
+    try {
+      const response = await fetch(`https://api.domaindetails.com/api/whois?domain=${encodeURIComponent(domain)}`, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'RDAP-MCP-Server/1.0.0',
+          'Accept': 'application/json'
+        },
+        signal: AbortSignal.timeout(this.timeout)
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!data || typeof data !== 'object' || Array.isArray(data) ||
+          data.error || data.success === false || data.status === 'error') {
+        throw new Error('Invalid or failed WHOIS API response');
       }
+      return data;
+    } catch (error) {
+      throw new WhoisLookupError(`WHOIS lookup failed: ${error.message}`, { cause: error });
     }
+  }
 
-    // If DomainDetails API fails, return a descriptive message
-    return `% WHOIS information not available via DomainDetails API for ${domain}
-% Domain: ${domain}
-% Attempted servers: ${domainDetailsApiUrls.join(', ')}
-% Status: API lookup failed`;
+  classifyResponse(rawData, parsedData = {}) {
+    const text = typeof rawData === 'string' ? rawData : '';
+    if (/^\s*(?:No match(?: for)?\b|NOT FOUND\b|No (?:entries|objects) found\b|Domain (?:not found|not registered|available)\b|Status:\s*(?:free|available)\b)/im.test(text)) {
+      return false;
+    }
+    if (/(?:rate limit exceeded|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))/i.test(text)) {
+      throw new WhoisLookupError('WHOIS upstream returned a failure diagnostic');
+    }
+    // Empty parsed objects, banners and diagnostic text are not registration evidence.
+    const fields = ['registrar', 'registrant', 'creationDate', 'expirationDate'];
+    const hasValue = value => typeof value === 'string' ? value.trim().length > 0 :
+      value && typeof value === 'object' && Object.values(value).some(hasValue);
+    if (fields.some(key => hasValue(parsedData?.[key])) ||
+        (Array.isArray(parsedData?.nameservers) && parsedData.nameservers.some(hasValue)) ||
+        /^\s*(?:Domain Name|domain|Registrar|Sponsoring Registrar|Creation Date|Registered on|Name Server|nserver):\s*\S+/im.test(text)) {
+      return true;
+    }
+    throw new WhoisLookupError('WHOIS response did not establish registration status');
   }
 
   formatApiResponse(apiResponse, domain) {
     const { parsedData, rawData } = apiResponse;
+    const found = this.classifyResponse(rawData, parsedData);
+    if (!found) return { domain, found: false, lookupStatus: 'not_found', source: 'whois', rawData, message: 'Domain not found in WHOIS' };
     
     const result = {
       domain,
       found: true,
+      lookupStatus: 'found',
       source: 'whois',
       rawData: rawData || null,
       registrar: parsedData?.registrar || null,
@@ -306,18 +322,13 @@ export class WhoisClient {
   }
 
   parseWhoisResponse(whoisText, domain) {
-    if (!whoisText) {
-      return {
-        domain,
-        found: false,
-        source: 'whois',
-        error: 'No WHOIS data available'
-      };
-    }
+    const found = this.classifyResponse(whoisText);
+    if (!found) return { domain, found: false, lookupStatus: 'not_found', source: 'whois', rawData: whoisText, message: 'Domain not found in WHOIS' };
 
     const result = {
       domain,
       found: true,
+      lookupStatus: 'found',
       source: 'whois',
       rawData: whoisText,
       registrar: null,

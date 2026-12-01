@@ -143,6 +143,7 @@ export class DomainLookup {
     const formatted = {
       domain: result.domain,
       found: result.found,
+      lookup_status: result.lookupStatus || (result.found ? 'found' : 'not_found'),
       method: result.method,
       timestamp: new Date().toISOString()
     };
@@ -295,7 +296,7 @@ export async function whois(domain, options = {}) {
 
 // Export the underlying clients for advanced usage
 export { RdapClient } from './lib/rdap.js';
-export { WhoisClient } from './lib/whois.js';
+export { WhoisClient, WhoisLookupError } from './lib/whois.js';
 export { RegistryDetector } from './services/registry-detector.js';
 
 // Default export

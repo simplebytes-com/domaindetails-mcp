@@ -58,7 +58,7 @@ export class DomainLookupTool {
 
       // If primary method failed or didn't find the domain, try fallback
       if (!result.found && fallbackMethod) {
-        console.log(`Primary method (${primaryMethod}) failed, trying fallback (${fallbackMethod})`);
+        console.error(`Primary method (${primaryMethod}) failed, trying fallback (${fallbackMethod})`);
         
         try {
           let fallbackResult;
@@ -83,7 +83,7 @@ export class DomainLookupTool {
 
     } catch (error) {
       // If primary method throws an error, try fallback
-      console.log(`Primary method (${primaryMethod}) threw error, trying fallback: ${error.message}`);
+      console.error(`Primary method (${primaryMethod}) threw error, trying fallback: ${error.message}`);
       
       try {
         if (fallbackMethod === 'rdap') {
@@ -111,6 +111,7 @@ export class DomainLookupTool {
     const formatted = {
       domain: result.domain,
       found: result.found,
+      lookup_status: result.lookupStatus || (result.found ? 'found' : 'not_found'),
       method: result.method,
       timestamp: new Date().toISOString()
     };

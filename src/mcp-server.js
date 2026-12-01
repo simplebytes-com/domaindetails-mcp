@@ -91,9 +91,8 @@ export function startMcpServer() {
 }
 
 // If this file is run directly, start the server
-const isMainModule = process.argv[1]?.includes('mcp-server') ||
-                     process.argv[1]?.includes('domaindetails-mcp') ||
-                     process.argv.includes('--mcp');
+const entryName = process.argv[1]?.split(/[\\/]/).pop();
+const isMainModule = entryName === 'mcp-server.js' || entryName === 'domaindetails-mcp';
 
 if (isMainModule && !process.argv.includes('--help') && !process.argv.includes('-h')) {
   startMcpServer();

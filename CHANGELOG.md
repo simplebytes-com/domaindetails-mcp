@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Local audit remediation (MCP-01, MCP-02)
+
+- Reject WHOIS outages, invalid payloads and unclassifiable responses with a typed unknown error; preserve explicit not-found responses and remove the implicit localhost fallback.
+- Add lookup_status to library and MCP results, retain fallback errors, and export WhoisLookupError.
+- Send MCP fallback diagnostics to stderr and start only one server through the CLI --mcp entry point.
+- Add offline built-library and real stdio regression tests for both MCP entry points. Package identity remains domaindetails; no registry release or deployment is included.
+
 ## 2026-11-18 — GitHub synchronization
 
 - Preserve existing CLI/library/MCP entry points, build outputs configuration, package metadata, and usage documentation on a separate branch from the rewritten remote main.
