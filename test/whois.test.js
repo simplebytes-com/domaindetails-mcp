@@ -3,6 +3,26 @@ import assert from 'node:assert/strict';
 import { WhoisClient, WhoisUpstreamError } from '../src/lib/whois.js';
 
 const domain = 'example.com';
+test('raw-only envelopes retain all parsed contact and registration fields', () => {
+  const rawData = 'Domain Name: EXAMPLE.COM\nRegistrar: Synthetic Registrar\nRegistrant Email: owner@example.test\nName Server: NS1.EXAMPLE.COM';
+  const client = new WhoisClient();
+  for (const parsedData of [undefined, {}]) {
+    const result = client.formatApiResponse({ rawData, parsedData }, domain);
+    assert.equal(result.registrar, 'Synthetic Registrar');
+    assert.equal(result.registrant.email, 'owner@example.test');
+    assert.deepEqual(result.nameservers, ['ns1.example.com']);
+  }
+});
+
+test('failure diagnostics override domain labels and parsed registration evidence', () => {
+  const client = new WhoisClient();
+  for (const diagnostic of ['Service unavailable', 'Status: rate limited']) {
+    for (const parsedData of [{}, { domainName: domain }, { registrar: 'Synthetic Registrar' }]) {
+      assert.throws(() => client.formatApiResponse({ parsedData, rawData: `Domain Name: EXAMPLE.COM\n${diagnostic}` }, domain), WhoisUpstreamError);
+    }
+  }
+});
+
 test('WHOIS API transport and payload failures stay errors without localhost requests', async (t) => {
   for (const [label, response] of [
     ['HTTP 503', () => new Response('{}', { status: 503 })],

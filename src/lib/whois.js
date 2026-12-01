@@ -87,6 +87,11 @@ export class WhoisClient {
     }
     const parsed = parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)
       ? parsedData : {};
+    // Raw-only (including empty parsed defaults) needs the full line parser;
+    // enrichment is deliberately partial and cannot replace contact parsing.
+    if (rawData && Object.keys(parsed).length === 0) {
+      return this.parseWhoisResponse(rawData, domain);
+    }
     const result = {
       domain,
       found: true,
@@ -120,7 +125,7 @@ export class WhoisClient {
   }
 
   isUpstreamFailure(text) {
-    return typeof text === 'string' && /(?:rate limit exceeded|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))/i.test(text);
+    return typeof text === 'string' && /(?:rate limit exceeded|status:\s*rate limited|service unavailable|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))/i.test(text);
   }
 
   hasRegistrationData(result) {

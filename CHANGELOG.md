@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PR review fixes (2026-12-02): fully parse raw-only WHOIS contacts/registrar fields and reject service-unavailable/rate-limited diagnostics even alongside registration evidence. Add regressions for both response shapes.
+
 - MCP-01: Keep WHOIS transport failures, API errors, empty payloads and diagnostic-only text as typed upstream errors. Parse raw-only API data correctly; require registration evidence for positive results and recognize explicit WHOIS no-match responses.
 - Remove automatic localhost WHOIS fallback. Production uses the DomainDetails HTTPS API only.
 - MCP-02: Send lookup fallback diagnostics to stderr so stdout contains only MCP JSON messages.
