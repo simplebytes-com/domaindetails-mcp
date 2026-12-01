@@ -45,7 +45,7 @@ for (const entrypoint of ['../src/index.js', '../build/index.js']) {
         const tools = await client.request({ method: 'tools/list' }, ListToolsResultSchema);
         assert.equal(tools.tools[0].name, 'domain_lookup');
         const result = await client.request({ method: 'tools/call', params: {
-          name: 'domain_lookup', arguments: { domain: 'example.com', prefer_whois, include_raw: true }
+          name: 'domain_lookup', arguments: { domain: 'example.com', prefer_whois, include_raw: scenario === 'raw-success' }
         } }, CallToolResultSchema);
         if (expected.isError) {
           assert.equal(result.isError, true);

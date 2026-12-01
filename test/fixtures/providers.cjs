@@ -13,7 +13,7 @@ globalThis.fetch = async (input) => {
     if (['both-fail', 'fallback-fails', 'whois-fails-rdap-success'].includes(scenario)) return new Response('{}', { status: 503 });
     if (['diagnostic', 'diagnostic-both-fail'].includes(scenario)) return Response.json({ rawData: '% WHOIS information not available\n% Status: API lookup failed' });
     if (scenario === 'empty-parsed') return Response.json({ parsedData: {} });
-    if (['both-negative', 'whois-negative', 'diagnostic-both-fail'].includes(scenario)) return Response.json({ rawData: 'No match for "EXAMPLE.COM".' });
+    if (['both-negative', 'whois-negative'].includes(scenario)) return Response.json({ rawData: 'No match for "EXAMPLE.COM".' });
     if (scenario === 'raw-success') return Response.json({ rawData: 'Domain Name: EXAMPLE.COM\nRegistrar: Synthetic Registrar' });
     return Response.json({ parsedData: { registrar: 'Synthetic Registrar', nameservers: ['ns.example.com'] } });
   }
