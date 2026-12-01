@@ -18,7 +18,7 @@ for (const entrypoint of ['../src/index.js', '../build/index.js']) {
     ['both-fail', false, { isError: true }],
     ['diagnostic-both-fail', true, { isError: true }],
     ['whois-fails-rdap-success', true, { found: true, method: 'rdap', fallback_used: true, primary_method_error: 'WHOIS API returned HTTP 503' }],
-    ['diagnostic', true, { found: false, method: 'rdap', fallback_used: true, primary_method_error: 'WHOIS response contains no registration data' }],
+    ['diagnostic', true, { found: false, method: 'rdap', fallback_used: true, primary_method_error: 'WHOIS upstream returned a failure diagnostic' }],
     ['empty-parsed', true, { found: false, method: 'rdap', fallback_used: true, primary_method_error: 'No usable WHOIS data available' }],
   ]) {
     test(`${entrypoint}: ${scenario}`, { timeout: 10000 }, async () => {

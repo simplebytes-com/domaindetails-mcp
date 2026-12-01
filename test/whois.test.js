@@ -12,7 +12,11 @@ test('WHOIS API transport and payload failures stay errors without localhost req
     ['empty contact defaults', () => Response.json({ parsedData: { registrar: {}, registrant: {}, nameservers: [''] } })],
     ['empty parsed data', () => Response.json({ parsedData: {} })],
     ['provider error', () => Response.json({ error: 'unavailable', parsedData: { registrar: 'diagnostic' } })],
+    ['explicit unsuccessful payload', () => Response.json({ success: false, parsedData: { registrar: 'diagnostic' } })],
+    ['array payload', () => Response.json([])],
     ['diagnostic text', () => Response.json({ rawData: '% WHOIS information not available\n% Status: API lookup failed' })],
+    ['diagnostic with domain label', () => Response.json({ rawData: 'Domain Name: EXAMPLE.COM\nWHOIS lookup failed: connection refused' })],
+    ['diagnostic with parsed fields', () => Response.json({ parsedData: { registrar: 'Synthetic' }, rawData: 'Rate limit exceeded' })],
     ['invalid raw type', () => Response.json({ rawData: { error: 'unavailable' } })],
   ]) {
     await t.test(label, async () => {

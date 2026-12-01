@@ -1,5 +1,7 @@
 # Changelog
 
+- Parent review hardening: reject explicit unsuccessful/array payloads and upstream diagnostics even when a domain label or parsed registration fields are present; four additional regressions bring verification to 39 passing checks.
+
 ## Unreleased
 
 - MCP-01: Keep WHOIS transport failures, API errors, empty payloads and diagnostic-only text as typed upstream errors. Parse raw-only API data correctly; require registration evidence for positive results and recognize explicit WHOIS no-match responses.

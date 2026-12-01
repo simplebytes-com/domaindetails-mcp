@@ -49,3 +49,7 @@ Ignored `build/index.js` was regenerated locally by the existing build; no gener
 ## Remaining release checks owned by parent
 
 Review and push this branch, create the features PR, and run any required CI. No push, PR, deployment, app upload or publish occurred in this lane. Before a separately authorized npm release, choose a release version, rebuild/package and validate the tarball installation and supported Node runtimes. Live provider and real desktop-client acceptance remain unverified; deterministic local SDK transport tests do not establish that the currently published package or hosted services are fixed.
+
+## Parent review follow-up
+
+Parent review reproduced two residual false-positive shapes before publication: `success:false` with parsed registration fields, and a failure diagnostic accompanied by a matching `Domain Name` label. The final source rejects explicit unsuccessful/array payloads and failure diagnostics before considering registration evidence. Four new payload regressions cover these cases, including diagnostic-plus-parsed-fields. The stdio expectation now checks the explicit failure-diagnostic reason. Final parent verification supersedes the earlier 35-check milestone: all 39 checks pass, retaining 24 real SDK stdio sessions. No network/provider mutation was used.

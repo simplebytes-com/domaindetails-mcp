@@ -60,7 +60,8 @@ export class WhoisClient {
         throw new WhoisUpstreamError(`WHOIS API returned HTTP ${response.status}`);
       }
       const data = await response.json();
-      if (!data || typeof data !== 'object' || data.error || data.status === 'error') {
+      if (!data || typeof data !== 'object' || Array.isArray(data) ||
+          data.error || data.success === false || data.status === 'error') {
         throw new WhoisUpstreamError('WHOIS API returned an unsuccessful response');
       }
       return data;
@@ -74,6 +75,9 @@ export class WhoisClient {
     const { parsedData, rawData } = apiResponse;
     if (rawData != null && typeof rawData !== 'string') {
       throw new WhoisUpstreamError('WHOIS API returned invalid raw data');
+    }
+    if (this.isUpstreamFailure(rawData)) {
+      throw new WhoisUpstreamError('WHOIS upstream returned a failure diagnostic');
     }
 
     // Raw-only responses must be parsed as text, never as an object or an
@@ -113,6 +117,10 @@ export class WhoisClient {
 
   isNotFound(text) {
     return /^(?:no match(?: for)?\b|no entries found\b|not found\b|(?:domain(?: name)?:?\s*\S+\s+)?(?:is )?not (?:found|registered)\b|status:\s*(?:free|available)\b)/im.test(text);
+  }
+
+  isUpstreamFailure(text) {
+    return typeof text === 'string' && /(?:rate limit exceeded|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))/i.test(text);
   }
 
   hasRegistrationData(result) {
@@ -317,6 +325,9 @@ export class WhoisClient {
   parseWhoisResponse(whoisText, domain) {
     if (typeof whoisText !== 'string' || !whoisText.trim()) {
       throw new WhoisUpstreamError('No usable WHOIS data available');
+    }
+    if (this.isUpstreamFailure(whoisText)) {
+      throw new WhoisUpstreamError('WHOIS upstream returned a failure diagnostic');
     }
     if (this.isNotFound(whoisText)) {
       return { domain, found: false, source: 'whois', message: 'Domain not found in WHOIS' };
