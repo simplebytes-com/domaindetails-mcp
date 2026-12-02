@@ -1,0 +1,13 @@
+# Changelog
+
+- Parent review hardening: reject explicit unsuccessful/array payloads and upstream diagnostics even when a domain label or parsed registration fields are present; four additional regressions bring verification to 39 passing checks.
+
+## Unreleased
+
+- Cross-review fixes (2026-12-02): raw-only parsing keeps `Registered on` creation dates and multi-line `Name servers:` blocks; upstream-failure diagnostics only match at line start or in diagnostic fields, so contact values such as `Service Unavailable LLC` stay valid; nameserver blocks end at blank lines and accept hostnames only. 44 checks pass.
+- PR review fixes (2026-12-02): fully parse raw-only WHOIS contacts/registrar fields and reject service-unavailable/rate-limited diagnostics even alongside registration evidence. Add regressions for both response shapes.
+
+- MCP-01: Keep WHOIS transport failures, API errors, empty payloads and diagnostic-only text as typed upstream errors. Parse raw-only API data correctly; require registration evidence for positive results and recognize explicit WHOIS no-match responses.
+- Remove automatic localhost WHOIS fallback. Production uses the DomainDetails HTTPS API only.
+- MCP-02: Send lookup fallback diagnostics to stderr so stdout contains only MCP JSON messages.
+- Add synthetic provider regressions and official SDK stdio client tests for source and bundled entrypoints. Package version remains 1.2.0; these changes have not been published.

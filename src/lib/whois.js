@@ -1,5 +1,13 @@
 import { RegistryDetector } from '../services/registry-detector.js';
 
+export class WhoisUpstreamError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = 'WhoisUpstreamError';
+    this.code = 'WHOIS_UPSTREAM_ERROR';
+  }
+}
+
 export class WhoisClient {
   constructor() {
     this.registryDetector = new RegistryDetector();
@@ -23,7 +31,7 @@ export class WhoisClient {
       const result = await this.queryWhoisServer(whoisServer, cleanDomain);
       
       // If result is already structured (from DomainDetails API), return it
-      if (result && typeof result === 'object' && result.parsedData) {
+      if (result && typeof result === 'object') {
         return this.formatApiResponse(result, cleanDomain);
       }
       
@@ -31,87 +39,104 @@ export class WhoisClient {
       return this.parseWhoisResponse(result, cleanDomain);
       
     } catch (error) {
-      throw new Error(`WHOIS lookup failed: ${error.message}`);
+      if (error instanceof WhoisUpstreamError) throw error;
+      throw new WhoisUpstreamError(`WHOIS lookup failed: ${error.message}`, { cause: error });
     }
   }
 
   async queryWhoisServer(server, domain) {
-    // Use DomainDetails.com backend API for WHOIS lookups
-    // This backend has proper WHOIS client implementation
-    const domainDetailsApiUrls = [
-      `https://api.domaindetails.com/api/whois?domain=${domain}`,
-      `http://localhost:3001/api/whois?domain=${domain}` // Fallback for local development
-    ];
-
-    for (const apiUrl of domainDetailsApiUrls) {
-      try {
-        const response = await fetch(apiUrl, {
-          method: 'GET',
-          headers: {
-            'User-Agent': 'RDAP-MCP-Server/1.0.0',
-            'Accept': 'application/json'
-          },
-          signal: AbortSignal.timeout(this.timeout)
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          
-          // Return the full structured response from DomainDetails API
-          if (data.parsedData || data.rawData) {
-            return data;  // Return the entire structured response
-          }
-        }
-      } catch (error) {
-        console.warn(`Failed to query DomainDetails API at ${apiUrl}: ${error.message}`);
-        continue;
+    // Never silently probe a local service in a production lookup.
+    const apiUrl = `https://api.domaindetails.com/api/whois?domain=${encodeURIComponent(domain)}`;
+    try {
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'RDAP-MCP-Server/1.0.0',
+          'Accept': 'application/json'
+        },
+        signal: AbortSignal.timeout(this.timeout)
+      });
+      if (!response.ok) {
+        throw new WhoisUpstreamError(`WHOIS API returned HTTP ${response.status}`);
       }
+      const data = await response.json();
+      if (!data || typeof data !== 'object' || Array.isArray(data) ||
+          data.error || data.success === false || data.status === 'error') {
+        throw new WhoisUpstreamError('WHOIS API returned an unsuccessful response');
+      }
+      return data;
+    } catch (error) {
+      if (error instanceof WhoisUpstreamError) throw error;
+      throw new WhoisUpstreamError(`WHOIS API request failed: ${error.message}`, { cause: error });
     }
-
-    // If DomainDetails API fails, return a descriptive message
-    return `% WHOIS information not available via DomainDetails API for ${domain}
-% Domain: ${domain}
-% Attempted servers: ${domainDetailsApiUrls.join(', ')}
-% Status: API lookup failed`;
   }
 
   formatApiResponse(apiResponse, domain) {
     const { parsedData, rawData } = apiResponse;
-    
+    if (rawData != null && typeof rawData !== 'string') {
+      throw new WhoisUpstreamError('WHOIS API returned invalid raw data');
+    }
+    if (this.isUpstreamFailure(rawData)) {
+      throw new WhoisUpstreamError('WHOIS upstream returned a failure diagnostic');
+    }
+
+    // Raw-only responses must be parsed as text, never as an object or an
+    // implicit positive. Explicit registry negatives take precedence.
+    if (rawData && this.isNotFound(rawData)) {
+      return this.parseWhoisResponse(rawData, domain);
+    }
+    const parsed = parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)
+      ? parsedData : {};
+    // Raw-only (including empty parsed defaults) needs the full line parser;
+    // enrichment is deliberately partial and cannot replace contact parsing.
+    if (rawData && Object.keys(parsed).length === 0) {
+      return this.parseWhoisResponse(rawData, domain);
+    }
     const result = {
       domain,
       found: true,
       source: 'whois',
       rawData: rawData || null,
-      registrar: parsedData?.registrar || null,
-      registrant: parsedData?.registrant || null,
+      registrar: parsed.registrar || null,
+      registrant: parsed.registrant || null,
       adminContact: null,
       techContact: null,
       billingContact: null,
-      nameservers: parsedData?.nameservers || [],
-      status: Array.isArray(parsedData?.status) ? parsedData.status : [],
+      nameservers: Array.isArray(parsed.nameservers) ? parsed.nameservers : [],
+      status: Array.isArray(parsed.status) ? parsed.status : [],
       dates: {},
-      dnssec: parsedData?.dnssec || null,
-      whoisServer: parsedData?.whoisServer || null
+      dnssec: parsed.dnssec || null,
+      whoisServer: parsed.whoisServer || null
     };
+    if (parsed.creationDate) result.dates.created = parsed.creationDate;
+    if (parsed.expirationDate) result.dates.expires = parsed.expirationDate;
+    if (parsed.lastModified) result.dates.updated = parsed.lastModified;
+    if (rawData) this.enrichFromRawData(result, rawData);
 
-    // Format dates properly
-    if (parsedData?.creationDate) {
-      result.dates.created = parsedData.creationDate;
+    if (!this.hasRegistrationData(result) &&
+        !(typeof parsed.domainName === 'string' && parsed.domainName.toLowerCase() === domain)) {
+      return this.parseWhoisResponse(rawData, domain);
     }
-    if (parsedData?.expirationDate) {
-      result.dates.expires = parsedData.expirationDate;
-    }
-    if (parsedData?.lastModified) {
-      result.dates.updated = parsedData.lastModified;
-    }
-
-    // Extract additional information from raw data
-    if (rawData) {
-      this.enrichFromRawData(result, rawData);
-    }
-
     return result;
+  }
+
+  isNotFound(text) {
+    return /^(?:no match(?: for)?\b|no entries found\b|not found\b|(?:domain(?: name)?:?\s*\S+\s+)?(?:is )?not (?:found|registered)\b|status:\s*(?:free|available)\b)/im.test(text);
+  }
+
+  isUpstreamFailure(text) {
+    // Diagnostics must start a line (optionally after a comment marker or a
+    // diagnostic field such as "Status:"), so contact values like
+    // "Registrant Organization: Service Unavailable LLC" stay valid data.
+    return typeof text === 'string' && /^[ \t]*(?:[%#>*]+[ \t]*)?(?:(?:error|status|message|result|notice)[ \t]*:[ \t]*)?(?:rate limit(?:ed| exceeded)|service unavailable|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))\b/im.test(text);
+  }
+
+  hasRegistrationData(result) {
+    const hasText = value => typeof value === 'string' && value.trim().length > 0;
+    const hasContact = value => hasText(value) || (value && typeof value === 'object' &&
+      Object.values(value).some(hasText));
+    return Boolean(hasContact(result.registrar) || hasContact(result.registrant) ||
+      result.nameservers.some(hasText) || hasText(result.dates.created) || hasText(result.dates.expires));
   }
 
   enrichFromRawData(result, rawData) {
@@ -306,13 +331,14 @@ export class WhoisClient {
   }
 
   parseWhoisResponse(whoisText, domain) {
-    if (!whoisText) {
-      return {
-        domain,
-        found: false,
-        source: 'whois',
-        error: 'No WHOIS data available'
-      };
+    if (typeof whoisText !== 'string' || !whoisText.trim()) {
+      throw new WhoisUpstreamError('No usable WHOIS data available');
+    }
+    if (this.isUpstreamFailure(whoisText)) {
+      throw new WhoisUpstreamError('WHOIS upstream returned a failure diagnostic');
+    }
+    if (this.isNotFound(whoisText)) {
+      return { domain, found: false, source: 'whois', message: 'Domain not found in WHOIS' };
     }
 
     const result = {
@@ -337,17 +363,30 @@ export class WhoisClient {
     for (let line of lines) {
       line = line.trim();
       
-      if (!line || line.startsWith('%') || line.startsWith('>>')) {
+      if (!line) {
+        currentSection = null; // a blank line ends a multi-line block
+        continue;
+      }
+      if (line.startsWith('%') || line.startsWith('>>')) {
         continue;
       }
 
       // Parse key-value pairs
       const colonIndex = line.indexOf(':');
-      if (colonIndex === -1) continue;
+      if (colonIndex === -1) {
+        // Continuation lines of a multi-line "Name servers:" block.
+        if (currentSection === 'nameservers') {
+          const ns = line.split(/\s+/)[0].toLowerCase().replace(/\.$/, '');
+          const isHostname = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(ns);
+          if (isHostname && !result.nameservers.includes(ns)) result.nameservers.push(ns);
+        }
+        continue;
+      }
 
       const key = line.substring(0, colonIndex).trim().toLowerCase();
       const value = line.substring(colonIndex + 1).trim();
 
+      currentSection = (key === 'name servers' || key === 'nameservers') && !value ? 'nameservers' : null;
       if (!value) continue;
 
       // Parse common fields
@@ -387,7 +426,9 @@ export class WhoisClient {
           break;
 
         case 'name server':
+        case 'name servers':
         case 'nameserver':
+        case 'nameservers':
         case 'nserver':
           if (value && !result.nameservers.includes(value.toLowerCase())) {
             result.nameservers.push(value.toLowerCase());
@@ -402,6 +443,8 @@ export class WhoisClient {
         case 'creation date':
         case 'created':
         case 'registered':
+        case 'registered on':
+        case 'registration date':
           result.dates.created = this.parseDate(value);
           break;
 
@@ -432,6 +475,11 @@ export class WhoisClient {
     }
     if (result.techContact && Object.keys(result.techContact).length === 0) {
       result.techContact = null;
+    }
+
+    const domainName = whoisText.match(/^Domain Name:\s*(\S+)\s*$/im)?.[1];
+    if (!this.hasRegistrationData(result) && domainName?.toLowerCase() !== domain) {
+      throw new WhoisUpstreamError('WHOIS response contains no registration data');
     }
 
     return result;

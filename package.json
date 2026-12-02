@@ -15,6 +15,7 @@
   ],
   "scripts": {
     "build": "node build.js",
+    "test": "npm run build && node --test test/*.test.js",
     "prepare": "npm run build",
     "start": "node build/index.js"
   },
