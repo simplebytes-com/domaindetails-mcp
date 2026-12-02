@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- Cross-review fixes (2026-12-02): raw-only parsing keeps `Registered on` creation dates and multi-line `Name servers:` blocks; upstream-failure diagnostics only match at line start or in diagnostic fields, so contact values such as `Service Unavailable LLC` stay valid. 43 checks pass.
+- Cross-review fixes (2026-12-02): raw-only parsing keeps `Registered on` creation dates and multi-line `Name servers:` blocks; upstream-failure diagnostics only match at line start or in diagnostic fields, so contact values such as `Service Unavailable LLC` stay valid; nameserver blocks end at blank lines and accept hostnames only. 44 checks pass.
 - PR review fixes (2026-12-02): fully parse raw-only WHOIS contacts/registrar fields and reject service-unavailable/rate-limited diagnostics even alongside registration evidence. Add regressions for both response shapes.
 
 - MCP-01: Keep WHOIS transport failures, API errors, empty payloads and diagnostic-only text as typed upstream errors. Parse raw-only API data correctly; require registration evidence for positive results and recognize explicit WHOIS no-match responses.

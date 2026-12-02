@@ -363,7 +363,11 @@ export class WhoisClient {
     for (let line of lines) {
       line = line.trim();
       
-      if (!line || line.startsWith('%') || line.startsWith('>>')) {
+      if (!line) {
+        currentSection = null; // a blank line ends a multi-line block
+        continue;
+      }
+      if (line.startsWith('%') || line.startsWith('>>')) {
         continue;
       }
 
@@ -372,8 +376,9 @@ export class WhoisClient {
       if (colonIndex === -1) {
         // Continuation lines of a multi-line "Name servers:" block.
         if (currentSection === 'nameservers') {
-          const ns = line.split(/\s+/)[0].toLowerCase();
-          if (ns.includes('.') && !result.nameservers.includes(ns)) result.nameservers.push(ns);
+          const ns = line.split(/\s+/)[0].toLowerCase().replace(/\.$/, '');
+          const isHostname = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(ns);
+          if (isHostname && !result.nameservers.includes(ns)) result.nameservers.push(ns);
         }
         continue;
       }

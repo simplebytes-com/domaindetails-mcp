@@ -81,3 +81,9 @@ test('diagnostic phrases inside contact values are registration data, not failur
     assert.throws(() => client.parseWhoisResponse(`Registrar: Synthetic\n${diagnostic}`, domain), WhoisUpstreamError);
   }
 });
+
+test('multi-line nameserver blocks stop at a blank line and accept hostnames only', () => {
+  const rawData = 'Registrar: Synthetic Registrar\nName servers:\n ns1.example.com 192.0.2.1\n not/a.host\n\nwww.example.net/terms\nns9.example.org';
+  const result = new WhoisClient().parseWhoisResponse(rawData, domain);
+  assert.deepEqual(result.nameservers, ['ns1.example.com']);
+});
