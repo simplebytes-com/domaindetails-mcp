@@ -277,3 +277,20 @@ MIT
 
 - [DomainDetails.com](https://domaindetails.com) - Full-featured domain research SaaS
 - [rdap-mcp](https://github.com/simplebytes-com/rdap-mcp) - Simple RDAP-only MCP server
+
+### Lookup failures and registration status
+
+WHOIS transport failures, invalid API responses, rate-limit diagnostics and responses
+without registration evidence reject with `WhoisLookupError` (exported by the library),
+`code: 'WHOIS_UPSTREAM_ERROR'` and `lookupStatus: 'unknown'`. Catch these errors rather
+than interpreting a failed request as an available or registered domain. The client
+uses the production HTTPS API only; there is no automatic localhost fallback.
+
+Successful formatted library and MCP results include `lookup_status: 'found'` or
+`'not_found'` alongside the existing boolean `found`. An explicit WHOIS negative can
+return `not_found`; empty data cannot. If RDAP confirms not-found but the WHOIS
+fallback fails, the RDAP result remains with `fallback_error` describing the failure.
+If both providers fail, library calls reject and MCP returns `isError: true`.
+Operational MCP diagnostics go to stderr; stdout carries only MCP protocol messages.
+
+Run `npm test` for a fresh build and offline synthetic library/stdio regressions.

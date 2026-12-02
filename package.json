@@ -29,7 +29,8 @@
     "build": "node build.js",
     "prepare": "npm run build",
     "start": "node build/cli.js",
-    "mcp": "node build/mcp-server.js"
+    "mcp": "node build/mcp-server.js",
+    "test": "npm run build && node --test test/*.test.js"
   },
   "keywords": [
     "domain",
