@@ -125,7 +125,10 @@ export class WhoisClient {
   }
 
   isUpstreamFailure(text) {
-    return typeof text === 'string' && /(?:rate limit exceeded|status:\s*rate limited|service unavailable|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))/i.test(text);
+    // Diagnostics must start a line (optionally after a comment marker or a
+    // diagnostic field such as "Status:"), so contact values like
+    // "Registrant Organization: Service Unavailable LLC" stay valid data.
+    return typeof text === 'string' && /^[ \t]*(?:[%#>*]+[ \t]*)?(?:(?:error|status|message|result|notice)[ \t]*:[ \t]*)?(?:rate limit(?:ed| exceeded)|service unavailable|quota exceeded|WHOIS (?:lookup |information )?(?:failed|not available|unavailable)|API lookup failed|access denied|connection (?:refused|timed out))\b/im.test(text);
   }
 
   hasRegistrationData(result) {
@@ -366,11 +369,19 @@ export class WhoisClient {
 
       // Parse key-value pairs
       const colonIndex = line.indexOf(':');
-      if (colonIndex === -1) continue;
+      if (colonIndex === -1) {
+        // Continuation lines of a multi-line "Name servers:" block.
+        if (currentSection === 'nameservers') {
+          const ns = line.split(/\s+/)[0].toLowerCase();
+          if (ns.includes('.') && !result.nameservers.includes(ns)) result.nameservers.push(ns);
+        }
+        continue;
+      }
 
       const key = line.substring(0, colonIndex).trim().toLowerCase();
       const value = line.substring(colonIndex + 1).trim();
 
+      currentSection = (key === 'name servers' || key === 'nameservers') && !value ? 'nameservers' : null;
       if (!value) continue;
 
       // Parse common fields
@@ -410,7 +421,9 @@ export class WhoisClient {
           break;
 
         case 'name server':
+        case 'name servers':
         case 'nameserver':
+        case 'nameservers':
         case 'nserver':
           if (value && !result.nameservers.includes(value.toLowerCase())) {
             result.nameservers.push(value.toLowerCase());
@@ -425,6 +438,8 @@ export class WhoisClient {
         case 'creation date':
         case 'created':
         case 'registered':
+        case 'registered on':
+        case 'registration date':
           result.dates.created = this.parseDate(value);
           break;
 

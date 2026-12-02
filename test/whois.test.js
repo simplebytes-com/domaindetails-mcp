@@ -61,3 +61,23 @@ test('WHOIS positives and explicit registry negatives retain their meaning', () 
     assert.throws(() => client.parseWhoisResponse(text, domain), WhoisUpstreamError);
   }
 });
+
+test('raw-only enrichment formats keep creation date and multi-line nameservers', () => {
+  const rawData = 'Registered on: 2020-01-01\nName servers:\n ns1.example.com\n ns2.example.com 192.0.2.1\n\nRegistrar: Synthetic Registrar\nRegistrant Email: owner@example.test';
+  const result = new WhoisClient().formatApiResponse({ rawData, parsedData: {} }, domain);
+  assert.equal(result.registrar, 'Synthetic Registrar');
+  assert.equal(result.registrant.email, 'owner@example.test');
+  assert.equal(result.dates.created, '2020-01-01T00:00:00.000Z');
+  assert.deepEqual(result.nameservers, ['ns1.example.com', 'ns2.example.com']);
+});
+
+test('diagnostic phrases inside contact values are registration data, not failures', () => {
+  const client = new WhoisClient();
+  const rawData = 'Domain Name: EXAMPLE.COM\nRegistrar: Synthetic Registrar\nRegistrant Organization: Service Unavailable LLC\nAdmin Name: Rate Limit Exceeded Holdings';
+  const result = client.formatApiResponse({ rawData, parsedData: {} }, domain);
+  assert.equal(result.found, true);
+  assert.equal(result.registrant.organization, 'Service Unavailable LLC');
+  for (const diagnostic of ['Service unavailable', 'Status: rate limited', '% Rate limit exceeded', 'Error: access denied']) {
+    assert.throws(() => client.parseWhoisResponse(`Registrar: Synthetic\n${diagnostic}`, domain), WhoisUpstreamError);
+  }
+});
