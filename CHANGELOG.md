@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 - 2026-12-02
+
+- Release of the MCP-01/MCP-02 remediation below (typed WHOIS outages, lookup_status, protocol-only stdout).
+
 ## 2026-12-01 — Local audit remediation (MCP-01, MCP-02)
 
 - Reject WHOIS outages, invalid payloads and unclassifiable responses with a typed unknown error; preserve explicit not-found responses and remove the implicit localhost fallback.

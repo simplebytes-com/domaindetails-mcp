@@ -1,6 +1,6 @@
 {
   "name": "domaindetails",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Domain information lookup tool - CLI, library, and MCP server. Look up RDAP, WHOIS, and comprehensive domain information.",
   "mcpName": "io.github.simplebytes-com/domaindetails-mcp",
   "main": "build/lib.js",
