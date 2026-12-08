@@ -2,6 +2,33 @@
 
 A Model Context Protocol (MCP) server that provides comprehensive domain research tools including RDAP, WHOIS, and DNS lookup capabilities.
 
+## Hosted server (no install)
+
+DomainDetails runs a hosted remote MCP server with four read-only tools and no API key:
+
+```
+https://mcp.domaindetails.com/mcp
+```
+
+| Tool | What it does |
+|---|---|
+| `domain_lookup` | RDAP with WHOIS fallback: registration status, registrar, dates, status codes, nameservers |
+| `marketplace_search` | Whether a domain is listed for sale on eight aftermarket platforms, with asking prices |
+| `domain_pricing` | Registration and renewal prices across registrars |
+| `dns_lookup` | A, AAAA, MX, TXT, NS, CNAME, SOA and other DNS records |
+
+- **Claude (web and desktop)**: Settings > Connectors > Add custom connector, then paste the URL.
+- **Claude Code**: `claude mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
+- **ChatGPT**: with developer mode on, add a custom connector using `https://chatgpt.domaindetails.com/mcp` (same tools plus result widgets).
+- **Cursor**: add `{"mcpServers": {"domaindetails": {"url": "https://mcp.domaindetails.com/mcp"}}}` to `~/.cursor/mcp.json`.
+- **VS Code**: `code --add-mcp '{"name":"domaindetails","type":"http","url":"https://mcp.domaindetails.com/mcp"}'`
+- **Gemini CLI**: `gemini extensions install https://github.com/simplebytes-com/domaindetails-mcp`
+- **Any other client**: point it at the URL using Streamable HTTP transport.
+
+Setup guides and privacy details: https://domaindetails.com/mcp-server
+
+The npm package below runs a local stdio server with the `domain_lookup` tool only.
+
 ## Features
 
 - **RDAP First**: Uses modern RDAP protocol for structured domain data

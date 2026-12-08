@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 - Hosted server docs
+
+- README documents the hosted remote server at https://mcp.domaindetails.com/mcp (four tools, no API key) with setup steps for Claude, Claude Code, ChatGPT, Cursor, VS Code and Gemini CLI.
+- Add `gemini-extension.json` so the repo installs as a Gemini CLI extension pointing at the hosted server, and `llms-install.md` for agent-driven installs.
+
 - Parent review hardening: reject explicit unsuccessful/array payloads and upstream diagnostics even when a domain label or parsed registration fields are present; four additional regressions bring verification to 39 passing checks.
 
 ## 1.2.1 - 2026-12-02
