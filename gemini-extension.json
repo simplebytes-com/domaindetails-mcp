@@ -1,0 +1,10 @@
+{
+  "name": "domaindetails",
+  "version": "2.0.0",
+  "description": "Domain registration lookup (RDAP/WHOIS), aftermarket listings, registration pricing and DNS records.",
+  "mcpServers": {
+    "domaindetails": {
+      "httpUrl": "https://mcp.domaindetails.com/mcp"
+    }
+  }
+}
