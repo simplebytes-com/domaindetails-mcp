@@ -19,7 +19,7 @@ https://mcp.domaindetails.com/mcp
 
 - **Claude (web and desktop)**: Settings > Connectors > Add custom connector, then paste the URL.
 - **Claude Code**: `claude mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
-- **ChatGPT**: Settings > Apps > Advanced > Developer mode, then create an app with `https://chatgpt.domaindetails.com/mcp`.
+- **ChatGPT**: with developer mode on, add a custom connector using `https://chatgpt.domaindetails.com/mcp` (same tools plus result widgets).
 - **Cursor**: add `{"mcpServers": {"domaindetails": {"url": "https://mcp.domaindetails.com/mcp"}}}` to `~/.cursor/mcp.json`.
 - **VS Code**: `code --add-mcp '{"name":"domaindetails","type":"http","url":"https://mcp.domaindetails.com/mcp"}'`
 - **Gemini CLI**: `gemini extensions install https://github.com/simplebytes-com/domaindetails-mcp`
