@@ -27,7 +27,24 @@ https://mcp.domaindetails.com/mcp
 
 Setup guides and privacy details: https://domaindetails.com/mcp-server
 
-The npm package below runs a local stdio server with the `domain_lookup` tool only.
+The npm package runs a local stdio server. The following tools return JSON text and structured results.
+
+| Local tool | Input and behavior |
+|---|---|
+| `domain_lookup` | Registration details for a domain |
+| `check_domain_availability` | A domain name. Returns null when registration evidence is inconclusive |
+| `bulk_domain_lookup` | `domains` array of 1–10 names, with two lookups in flight |
+| `marketplace_check` | A domain name. Shows listed, not listed and unknown results |
+| `compare_marketplace_prices` | A domain name. Ranks fixed prices independently by currency |
+| `domain_for_sale` | A domain name. Reads the DNS sale indicator |
+
+Marketplace calls send the selected domain to the hosted Domain Details MCP service. Registration evidence does not guarantee that a registrar will sell a name.
+
+To enable read-only account tools, provide a Domain Details session bearer token through `DOMAINDETAILS_TOKEN` in your trusted local MCP client environment. Never paste the token into a prompt. Any client with access to that server can read your monitoring data. Remove the variable and restart to disable access. Session expiry requires a new token. Account entitlement checks still apply.
+
+- `list_monitored_domains` takes no arguments and returns domain IDs.
+- `domain_change_history` takes an integer `domain_id` and returns up to 50 recent changes.
+- `domain_price_history` takes an integer `domain_id` and returns up to 100 marketplace observations.
 
 ## Features
 
