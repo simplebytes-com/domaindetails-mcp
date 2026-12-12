@@ -1,3 +1,5 @@
+import { ResearchTools } from './tools/research.js';
+import { forSale, saleTool } from './for-sale.js';
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -25,6 +27,7 @@ class DomainDetailsMcpServer {
     );
 
     this.domainLookupTool = new DomainLookupTool();
+    this.research = new ResearchTools(this.domainLookupTool);
     this.setupHandlers();
   }
 
@@ -32,7 +35,7 @@ class DomainDetailsMcpServer {
     // List available tools
     this.server.setRequestHandler(ListToolsRequestSchema, async () => {
       return {
-        tools: [this.domainLookupTool.getToolDefinition()],
+        tools: [this.domainLookupTool.getToolDefinition(), saleTool, ...this.research.definitions],
       };
     });
 
@@ -41,21 +44,13 @@ class DomainDetailsMcpServer {
       const { name, arguments: args } = request.params;
 
       try {
-        switch (name) {
-          case "domain_lookup":
-            const result = await this.domainLookupTool.execute(args);
-            return {
-              content: [
-                {
-                  type: "text",
-                  text: JSON.stringify(result, null, 2),
-                },
-              ],
-            };
-
-          default:
-            throw new Error(`Unknown tool: ${name}`);
-        }
+        const result = name === 'domain_for_sale' ? await forSale(args?.domain)
+          : name === 'domain_lookup' ? await this.domainLookupTool.execute(args)
+          : await this.research.execute(name, args);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+          structuredContent: result,
+        };
       } catch (error) {
         return {
           content: [

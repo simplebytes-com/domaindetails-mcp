@@ -27,7 +27,24 @@ https://mcp.domaindetails.com/mcp
 
 Setup guides and privacy details: https://domaindetails.com/mcp-server
 
-The npm package below runs a local stdio server with the `domain_lookup` tool only.
+The npm package runs a local stdio server. The following tools return JSON text and structured results.
+
+| Local tool | Input and behavior |
+|---|---|
+| `domain_lookup` | Registration details for a domain |
+| `check_domain_availability` | A domain name. Returns null when registration evidence is inconclusive |
+| `bulk_domain_lookup` | `domains` array of 1–10 names, with two lookups in flight |
+| `marketplace_check` | A domain name. Shows listed, not listed and unknown results |
+| `compare_marketplace_prices` | A domain name. Ranks fixed prices independently by currency |
+| `domain_for_sale` | A domain name. Reads the DNS sale indicator |
+
+Marketplace calls send the selected domain to the hosted Domain Details MCP service. Registration evidence does not guarantee that a registrar will sell a name.
+
+To enable read-only account tools, provide a Domain Details session bearer token through `DOMAINDETAILS_TOKEN` in your trusted local MCP client environment. Never paste the token into a prompt. Any client with access to that server can read your monitoring data. Remove the variable and restart to disable access. Session expiry requires a new token. Account entitlement checks still apply.
+
+- `list_monitored_domains` takes no arguments and returns domain IDs.
+- `domain_change_history` takes an integer `domain_id` and returns up to 50 recent changes.
+- `domain_price_history` takes an integer `domain_id` and returns up to 100 marketplace observations.
 
 ## Features
 
@@ -213,3 +230,9 @@ For issues and questions:
 
 - [DomainDetails.com](https://domaindetails.com) - Full-featured domain research SaaS
 - [domaindetails](https://www.npmjs.com/package/domaindetails) - CLI and library version
+
+## Local DNS sale signals
+
+Run `domain_for_sale` with `{"domain":"example.com"}` or pass `"include_for_sale": true` to the local registration lookup. This sends one extra TXT query to your configured DNS resolver. The default lookup keeps its existing behavior.
+
+The [RFC 10023](https://www.rfc-editor.org/rfc/rfc10023.html) result distinguishes `advertised`, `no_signal`, `unknown` and `out_of_scope`. Asking prices retain decimal precision as strings. Other optional DNS content is ignored. Anyone controlling DNS can publish an advertisement. Verify ownership and pricing independently.
