@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add RFC 10023 sale signals and asking prices through `domain_for_sale` and optional `include_for_sale` on registration lookups.
+
 ## 2026-12-08 - Hosted server docs
 
 - README documents the hosted remote server at https://mcp.domaindetails.com/mcp (four tools, no API key) with setup steps for Claude, Claude Code, ChatGPT, Cursor, VS Code and Gemini CLI.

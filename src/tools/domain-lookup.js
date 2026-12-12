@@ -1,3 +1,4 @@
+import { forSale } from '../for-sale.js';
 import { RdapClient } from '../lib/rdap.js';
 import { WhoisClient } from '../lib/whois.js';
 
@@ -21,6 +22,11 @@ export class DomainLookupTool {
           prefer_whois: {
             type: 'boolean',
             description: 'If true, use WHOIS instead of RDAP as the primary lookup method',
+            default: false
+          },
+          include_for_sale: {
+            type: 'boolean',
+            description: 'Also query the local DNS resolver for an RFC 10023 sale signal.',
             default: false
           },
           include_raw: {
@@ -104,7 +110,9 @@ export class DomainLookupTool {
     }
 
     // Clean up result for output
-    return this.formatResult(result, include_raw);
+    const formatted = this.formatResult(result, include_raw);
+    if (params.include_for_sale === true) formatted.for_sale = await forSale(domain);
+    return formatted;
   }
 
   formatResult(result, includeRaw) {

@@ -1,3 +1,4 @@
+import { forSale, saleTool } from './for-sale.js';
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -32,7 +33,7 @@ class DomainDetailsMcpServer {
     // List available tools
     this.server.setRequestHandler(ListToolsRequestSchema, async () => {
       return {
-        tools: [this.domainLookupTool.getToolDefinition()],
+        tools: [this.domainLookupTool.getToolDefinition(), saleTool],
       };
     });
 
@@ -42,6 +43,8 @@ class DomainDetailsMcpServer {
 
       try {
         switch (name) {
+          case "domain_for_sale":
+            return { content: [{ type: "text", text: JSON.stringify(await forSale(args?.domain)) }] };
           case "domain_lookup":
             const result = await this.domainLookupTool.execute(args);
             return {

@@ -213,3 +213,9 @@ For issues and questions:
 
 - [DomainDetails.com](https://domaindetails.com) - Full-featured domain research SaaS
 - [domaindetails](https://www.npmjs.com/package/domaindetails) - CLI and library version
+
+## Local DNS sale signals
+
+Run `domain_for_sale` with `{"domain":"example.com"}` or pass `"include_for_sale": true` to the local registration lookup. This sends one extra TXT query to your configured DNS resolver. The default lookup keeps its existing behavior.
+
+The [RFC 10023](https://www.rfc-editor.org/rfc/rfc10023.html) result distinguishes `advertised`, `no_signal`, `unknown` and `out_of_scope`. Asking prices retain decimal precision as strings. Other optional DNS content is ignored. Anyone controlling DNS can publish an advertisement. Verify ownership and pricing independently.
