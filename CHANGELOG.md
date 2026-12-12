@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check single-label sale signals, exclude the entire ARPA tree, and count DNS TXT octets correctly for UTF-8 text.
+
 - Add structured availability, bulk lookup, marketplace comparison, and opt-in read-only account history tools.
 
 - Add RFC 10023 sale signals and asking prices through `domain_for_sale` and optional `include_for_sale` on registration lookups.

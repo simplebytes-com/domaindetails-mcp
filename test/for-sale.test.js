@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseSaleRecords, forSale } from '../src/for-sale.js';
 
 test('strict single DNS strings and case-sensitive versions', () => {
-  for (const rr of [['v=FORSALE1;', 'fval=USD5'], ['v=forsale1;'], ['v=FORSALE1'], ['v=FORSALE1;' + 'ü'.repeat(123)]]) {
+  for (const rr of [['v=FORSALE1;', 'fval=USD5'], ['v=forsale1;'], ['v=FORSALE1'], ['v=FORSALE1;' + 'x'.repeat(245)]]) {
     assert.equal(parseSaleRecords([rr]).status, 'no_signal');
   }
   for (const tag of ['', 'future=1', 'fval=usd1', 'furi=https://example.com', 'ftxt=ignore me']) {
@@ -21,11 +21,20 @@ test('query only the exact domain and keep failures distinct', async () => {
   const queries = [];
   const resolver = { resolveTxt: async name => { queries.push(name); return [['v=FORSALE1;']]; } };
   assert.equal((await forSale('Bücher.de.', resolver)).status, 'advertised');
+  assert.equal((await forSale('com', resolver)).status, 'advertised');
+  assert.equal((await forSale('ARPA.', resolver)).status, 'out_of_scope');
   assert.equal((await forSale('example.arpa', resolver)).status, 'out_of_scope');
   await assert.rejects(forSale('example.com/path', resolver));
-  assert.deepEqual(queries, ['_for-sale.xn--bcher-kva.de']);
+  assert.deepEqual(queries, ['_for-sale.xn--bcher-kva.de', '_for-sale.com']);
   for (const [code, status] of [['ENOTFOUND', 'no_signal'], ['ENODATA', 'no_signal'], ['ETIMEOUT', 'unknown']]) {
     const failing = { resolveTxt: async () => { throw Object.assign(new Error(), { code }); } };
     assert.equal((await forSale('example.com', failing)).status, status);
   }
+});
+
+test('measure TXT limits in wire octets even for UTF-8 free text', () => {
+  const txt = Buffer.from('v=FORSALE1;ftxt=' + 'ü'.repeat(80)).toString('latin1');
+  assert.equal(parseSaleRecords([[txt]]).status, 'advertised');
+  assert.equal(parseSaleRecords([[txt.padEnd(255, 'x')]]).status, 'advertised');
+  assert.equal(parseSaleRecords([[txt.padEnd(256, 'x')]]).status, 'no_signal');
 });
