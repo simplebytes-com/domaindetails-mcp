@@ -1,5 +1,7 @@
 # DomainDetails MCP Server
 
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/simplebytes-com/domaindetails-mcp)
+
 A Model Context Protocol (MCP) server that provides comprehensive domain research tools including RDAP, WHOIS, and DNS lookup capabilities.
 
 ## Hosted server (no install)

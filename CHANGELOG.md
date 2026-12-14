@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14
+
+- Add the mcpservers.org listing badge to the README.
+
 ## 2026-12-08 - Hosted server docs
 
 - README documents the hosted remote server at https://mcp.domaindetails.com/mcp (four tools, no API key) with setup steps for Claude, Claude Code, ChatGPT, Cursor, VS Code and Gemini CLI.
