@@ -72,6 +72,7 @@ test('marketplace calls accept JSON or SSE replies and reject tool errors', asyn
   const run = reply => new ResearchTools(null, '', async () => reply).execute('marketplace_check', { domain: 'example.com' });
   assert.equal((await run(Response.json(rpc))).status, 'not_listed');
   assert.equal((await run(sse(': ping\n\nevent: message\ndata: {"jsonrpc":"2.0","method":"notifications/progress"}\n\nevent: message\r\ndata: ' + JSON.stringify(rpc) + '\r\n\r\n'))).status, 'not_listed');
+  assert.equal((await run(sse('event: message\rdata: ' + JSON.stringify(rpc) + '\r\r'))).status, 'not_listed');
   await assert.rejects(run(sse('event: message\ndata: {"jsonrpc":"2.0","id":2,"result":{}}\n\n')), /unavailable/);
   await assert.rejects(run(Response.json({ jsonrpc: '2.0', id: 1, result: { isError: true, content: [] } })), /unavailable/);
   await assert.rejects(run(Response.json({ jsonrpc: '2.0', id: 1, result: {} })), /Invalid marketplace response/);
@@ -140,4 +141,22 @@ test('registration lookups stop reading oversized RDAP and WHOIS bodies', async 
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('rejected responses are cancelled so their connections are released', async () => {
+  const cancelled = [];
+  const tracked = (label, init) => {
+    const response = new Response('x'.repeat(64), init);
+    const cancel = response.body.cancel.bind(response.body);
+    response.body.cancel = async () => { cancelled.push(label); return cancel(); };
+    return response;
+  };
+  await assert.rejects(readText(tracked('length', { headers: { 'content-length': '5000' } }), 1000), /too large/);
+  await assert.rejects(callDiscovery('https://mcp.domaindetails.com', 'domain_lifecycle', { domain: 'example.com' },
+    async () => tracked('discovery', { status: 503 })), /temporarily unavailable/);
+  await assert.rejects(new ResearchTools(null, '', async () => tracked('marketplace', { status: 502 }))
+    .execute('marketplace_check', { domain: 'example.com' }), /HTTP 502/);
+  await assert.rejects(new ResearchTools(null, 'synthetic', async () => tracked('account', { status: 401 }))
+    .execute('list_monitored_domains'), /HTTP 401/);
+  assert.deepEqual(cancelled, ['length', 'discovery', 'marketplace', 'account']);
 });

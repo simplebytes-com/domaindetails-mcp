@@ -1,5 +1,5 @@
 import { normalizeDomain } from '../for-sale.js';
-import { readJson, plainText } from '../lib/http.js';
+import { readJson, plainText, discard } from '../lib/http.js';
 
 // Wire contract for both hosted servers and the npm stdio client.
 const domain = { type: 'string', maxLength: 253, description: 'Registrable domain, e.g. example.co.uk' };
@@ -121,12 +121,14 @@ export async function callDiscovery(base, name, input, request = fetch) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ name, arguments: args }),
   });
-  if (!response.ok)
+  if (!response.ok) {
+    await discard(response);
     throw new Error(
       response.status === 429
         ? 'Lookup limit reached. Retry in a minute.'
         : 'Domain research is temporarily unavailable.',
     );
+  }
   const result = await readJson(response);
   const structured = result?.structuredContent;
   if (!Array.isArray(result?.content)

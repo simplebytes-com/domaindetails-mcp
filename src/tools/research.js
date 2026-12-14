@@ -1,6 +1,6 @@
 import { discoveryDefinitions, callDiscovery } from './discovery.js';
 import { normalizeDomain } from '../for-sale.js';
-import { readJson, plainText } from '../lib/http.js';
+import { readJson, plainText, discard } from '../lib/http.js';
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
@@ -68,7 +68,10 @@ export class ResearchTools {
       headers: { Accept: 'application/json', Authorization: 'Bearer ' + this.token },
       signal: AbortSignal.timeout(15000), redirect: 'error',
     });
-    if (!response.ok) throw new Error('Domain Details API returned HTTP ' + response.status);
+    if (!response.ok) {
+      await discard(response);
+      throw new Error('Domain Details API returned HTTP ' + response.status);
+    }
     const data = await readJson(response);
     if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid Domain Details API response');
     return data;
@@ -81,7 +84,10 @@ export class ResearchTools {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
         params: { name: 'marketplace_search', arguments: { domain } } }),
     });
-    if (!response.ok) throw new Error('Marketplace server returned HTTP ' + response.status);
+    if (!response.ok) {
+      await discard(response);
+      throw new Error('Marketplace server returned HTTP ' + response.status);
+    }
     const body = await readJson(response);
     const message = Array.isArray(body) ? body.find(m => m?.id === 1) : body;
     if (!message || message.error || message.id !== 1 || message.result?.isError) throw new Error('Marketplace search unavailable');

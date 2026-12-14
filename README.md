@@ -48,7 +48,7 @@ Arguments are validated locally before any request: unknown fields are rejected,
 | `domain_purchase_options` | `{"domain":"example.com"}` (registration or aftermarket, no transaction) |
 | `domain_lifecycle` | `{"domain":"example.com"}` (registry stages, no guaranteed drop date) |
 
-The npm package runs a local stdio server. The following tools run locally or through the hosted marketplace search. Every tool is read-only and returns JSON text and structured results. Remote responses are limited to 1 MB and redirects are refused.
+The npm package runs a local stdio server. The following tools run locally or through the hosted marketplace search. Every tool is read-only and returns JSON text and structured results. Hosted and account responses are limited to 1 MB, and RDAP and WHOIS API responses to 4 MB. Redirects are refused everywhere except RDAP, where registries may redirect. Requires Node.js 20 or later.
 
 | Local tool | Input and behavior |
 |---|---|

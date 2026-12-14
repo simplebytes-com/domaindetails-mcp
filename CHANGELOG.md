@@ -7,8 +7,10 @@
 - Limit remote responses to 1 MB, accept JSON or SSE replies from the hosted marketplace search, reject malformed account and discovery payloads, and flatten remote error text to 300 characters without control characters.
 - Report the package version as the MCP server version (was fixed at 1.1.0) and mark every tool read-only in its annotations.
 - A failed sale-signal check no longer discards a completed `domain_lookup`.
+- Require Node.js 20 or later, matching the upgraded SDK's dependencies. Node 18 is no longer supported.
+- Release connections for rejected responses and accept CR-only SSE line endings.
 - Upgrade `@modelcontextprotocol/sdk` from 0.6 to 1.32 and esbuild to 0.28. `npm audit` reports no known vulnerabilities.
-- README and `llms-install.md` list the nine hosted tools and the local tool set. 60 checks pass, including offline stdio checks of the source and bundled entrypoints.
+- README and `llms-install.md` list the nine hosted tools and the local tool set. 61 checks pass, including offline stdio checks of the source and bundled entrypoints.
 - Merge the mcpservers.org badge from main.
 
 - Add five hosted discovery tools over stdio and document Grok Build setup.

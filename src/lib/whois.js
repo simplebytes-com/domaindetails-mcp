@@ -1,5 +1,5 @@
 import { RegistryDetector } from '../services/registry-detector.js';
-import { readText } from './http.js';
+import { readText, discard } from './http.js';
 
 const MAX_LOOKUP_BYTES = 4_000_000;
 
@@ -61,6 +61,7 @@ export class WhoisClient {
         signal: AbortSignal.timeout(this.timeout)
       });
       if (!response.ok) {
+        await discard(response);
         throw new WhoisUpstreamError(`WHOIS API returned HTTP ${response.status}`);
       }
       // Bounded read: registries and upstreams control the body size.
