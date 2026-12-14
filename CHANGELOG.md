@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · 2026-12-14
+
+- Include RFC 10023 advertisements separately in marketplace reports and price comparisons.
+
 ## 1.3.0 - 2026-12-14
 
 - Validate discovery tool arguments locally before any request: unknown fields, oversized lists, malformed extensions and non-domain input are rejected, and domains are sent as canonical ASCII.

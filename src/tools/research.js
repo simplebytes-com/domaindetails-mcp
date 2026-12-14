@@ -46,6 +46,7 @@ export function marketReport(domain, data, compare) {
   const result = { domain, providers, status: providers.some(p => p.status === 'listed') ? 'listed'
     : providers.length && data.found === false && data.coverageStatus === 'complete'
       && providers.every(p => p.status === 'not_listed') ? 'not_listed' : 'unknown' };
+  if (data.directSale) result.directSale = data.directSale;
   if (compare) {
     const fixed = providers.filter(p => p.listingType === 'buy_now' && p.price && p.currency);
     result.fixedPricesByCurrency = Object.fromEntries([...new Set(fixed.map(p => p.currency))]

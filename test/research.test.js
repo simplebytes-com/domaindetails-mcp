@@ -10,7 +10,9 @@ const data = {domain, checkedMarketplaces:Object.keys(listings), unreachableMark
   listings:Object.entries(listings).map(([marketplace,row])=>({marketplace,...row.listing}))};
 
 test('separate currencies, ignore bids, stale amounts and zero', () => {
-  const r = marketReport(domain, data, true);
+  const directSale = { status: 'advertised', prices: [{ currency: 'USD', amount: '1.00' }] };
+  const r = marketReport(domain, { ...data, directSale }, true);
+  assert.deepEqual(r.directSale, directSale);
   assert.deepEqual(r.fixedPricesByCurrency.USD.map(p => p.price), [70,90]);
   assert.equal(r.fixedPricesByCurrency.EUR.length, 1);
   assert.equal(r.providers.at(-1).status, 'unknown');
