@@ -6,7 +6,7 @@ A Model Context Protocol (MCP) server that provides comprehensive domain researc
 
 ## Hosted server (no install)
 
-DomainDetails runs a hosted remote MCP server with four read-only tools and no API key:
+DomainDetails runs a hosted remote MCP server with read-only tools and no API key:
 
 ```
 https://mcp.domaindetails.com/mcp
@@ -16,20 +16,56 @@ https://mcp.domaindetails.com/mcp
 |---|---|
 | `domain_lookup` | RDAP with WHOIS fallback: registration status, registrar, dates, status codes, nameservers |
 | `marketplace_search` | Whether a domain is listed for sale on eight aftermarket platforms, with asking prices |
-| `domain_pricing` | Registration and renewal prices across registrars |
+| `domain_pricing` | Registration and renewal prices from Namecheap |
 | `dns_lookup` | A, AAAA, MX, TXT, NS, CNAME, SOA and other DNS records |
+| `domain_generate` | Domain candidates from short keywords, with registration quotes |
+| `domain_alternatives` | Spelling variants, related names and other extensions for a domain |
+| `domain_bulk_check` | Registration and renewal quotes for up to ten domains |
+| `domain_purchase_options` | New registration cost or aftermarket asking prices for one domain |
+| `domain_lifecycle` | Registry status, expiry, holds, redemption and pending deletion |
 
 - **Claude (web and desktop)**: Settings > Connectors > Add custom connector, then paste the URL.
 - **Claude Code**: `claude mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
 - **ChatGPT**: with developer mode on, add a custom connector using `https://chatgpt.domaindetails.com/mcp` (same tools plus result widgets).
-- **Cursor**: add `{"mcpServers": {"domaindetails": {"url": "https://mcp.domaindetails.com/mcp"}}}` to `~/.cursor/mcp.json`.
+- **Grok Build**: `grok mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
 - **VS Code**: `code --add-mcp '{"name":"domaindetails","type":"http","url":"https://mcp.domaindetails.com/mcp"}'`
 - **Gemini CLI**: `gemini extensions install https://github.com/simplebytes-com/domaindetails-mcp`
 - **Any other client**: point it at the URL using Streamable HTTP transport.
 
 Setup guides and privacy details: https://domaindetails.com/mcp-server
 
-The npm package below runs a local stdio server with the `domain_lookup` tool only.
+### Domain discovery
+
+The npm package (1.3.0 and later) also exposes these five tools over local stdio. They call the hosted service. They send public keywords, domain names and extension choices, never your account token. Generated names may be checked with Namecheap and marketplaces, so avoid confidential ideas.
+
+Arguments are validated locally before any request: unknown fields are rejected, domains are converted to ASCII, and lists are capped at the sizes shown.
+
+| Tool | Example arguments |
+|---|---|
+| `domain_generate` | `{"idea":"coffee roaster","extensions":["com","co"],"limit":4}` |
+| `domain_alternatives` | `{"domain":"example.com","extensions":["io","co.uk"]}` |
+| `domain_bulk_check` | `{"domains":["example.com","example.org"]}` (up to 10) |
+| `domain_purchase_options` | `{"domain":"example.com"}` (registration or aftermarket, no transaction) |
+| `domain_lifecycle` | `{"domain":"example.com"}` (registry stages, no guaranteed drop date) |
+
+The npm package runs a local stdio server. The following tools run locally or through the hosted marketplace search. Every tool is read-only and returns JSON text and structured results. Hosted and account responses are limited to 1 MB, and RDAP and WHOIS API responses to 4 MB. Redirects are refused everywhere except RDAP, where registries may redirect. Requires Node.js 20 or later.
+
+| Local tool | Input and behavior |
+|---|---|
+| `domain_lookup` | Registration details for a domain |
+| `check_domain_availability` | A domain name. Returns null when registration evidence is inconclusive |
+| `bulk_domain_lookup` | `domains` array of 1–10 names, with two lookups in flight |
+| `marketplace_check` | A domain name. Shows listed, not listed and unknown results |
+| `compare_marketplace_prices` | A domain name. Ranks fixed prices independently by currency |
+| `domain_for_sale` | A domain name. Reads the DNS sale indicator |
+
+Marketplace calls send the selected domain to the hosted Domain Details MCP service. Registration evidence does not guarantee that a registrar will sell a name.
+
+To enable read-only account tools, provide a Domain Details session bearer token through `DOMAINDETAILS_TOKEN` in your trusted local MCP client environment. Never paste the token into a prompt. Any client with access to that server can read your monitoring data. Remove the variable and restart to disable access. Session expiry requires a new token. Account entitlement checks still apply.
+
+- `list_monitored_domains` takes no arguments and returns domain IDs.
+- `domain_change_history` takes an integer `domain_id` and returns up to 50 recent changes.
+- `domain_price_history` takes an integer `domain_id` and returns up to 100 marketplace observations.
 
 ## Features
 
@@ -93,19 +129,10 @@ Or manually add to `~/.claude/claude_desktop_config.json`:
 }
 ```
 
-### Cursor
+### Grok Build
 
-Add to your Cursor MCP configuration at `~/.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "domaindetails": {
-      "command": "npx",
-      "args": ["-y", "domaindetails-mcp"]
-    }
-  }
-}
+```sh
+grok mcp add domaindetails npx -- -y domaindetails-mcp
 ```
 
 ### Windsurf
@@ -215,3 +242,9 @@ For issues and questions:
 
 - [DomainDetails.com](https://domaindetails.com) - Full-featured domain research SaaS
 - [domaindetails](https://www.npmjs.com/package/domaindetails) - CLI and library version
+
+## Local DNS sale signals
+
+Run `domain_for_sale` with `{"domain":"example.com"}` or pass `"include_for_sale": true` to the local registration lookup. This sends one extra TXT query to your configured DNS resolver. The default lookup keeps its existing behavior.
+
+The [RFC 10023](https://www.rfc-editor.org/rfc/rfc10023.html) result distinguishes `advertised`, `no_signal`, `unknown` and `out_of_scope`. Asking prices retain decimal precision as strings. Other optional DNS content is ignored. Anyone controlling DNS can publish an advertisement. Verify ownership and pricing independently.

@@ -8,7 +8,7 @@ await esbuild.build({
   entryPoints: ['src/index.js'],
   bundle: true,
   platform: 'node',
-  target: 'node18',
+  target: 'node20',
   format: 'esm',
   outfile: 'build/index.js',
   external: ['@modelcontextprotocol/sdk'],

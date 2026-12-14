@@ -1,4 +1,7 @@
 import { RegistryDetector } from '../services/registry-detector.js';
+import { readText, discard } from './http.js';
+
+const MAX_LOOKUP_BYTES = 4_000_000;
 
 export class RdapClient {
   constructor() {
@@ -37,6 +40,7 @@ export class RdapClient {
       });
 
       if (!response.ok) {
+        await discard(response);
         if (response.status === 404) {
           return {
             domain: cleanDomain,
@@ -49,7 +53,8 @@ export class RdapClient {
         throw new Error(`RDAP query failed: ${response.status} ${response.statusText}`);
       }
 
-      const data = await response.json();
+      // Bounded read: registries and upstreams control the body size.
+      const data = JSON.parse(await readText(response, MAX_LOOKUP_BYTES));
       
       return this.parseRdapResponse(data, cleanDomain);
       
