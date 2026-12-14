@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-14
+
+- Validate discovery tool arguments locally before any request: unknown fields, oversized lists, malformed extensions and non-domain input are rejected, and domains are sent as canonical ASCII.
+- Limit remote responses to 1 MB, accept JSON or SSE replies from the hosted marketplace search, reject malformed account and discovery payloads, and flatten remote error text to 300 characters without control characters.
+- Report the package version as the MCP server version (was fixed at 1.1.0) and mark every tool read-only in its annotations.
+- A failed sale-signal check no longer discards a completed `domain_lookup`.
+- Upgrade `@modelcontextprotocol/sdk` from 0.6 to 1.32 and esbuild to 0.28. `npm audit` reports no known vulnerabilities.
+- README and `llms-install.md` list the nine hosted tools and the local tool set. 59 checks pass, including offline stdio checks of the source and bundled entrypoints.
+- Merge the mcpservers.org badge from main.
 
 - Add five hosted discovery tools over stdio and document Grok Build setup.
 

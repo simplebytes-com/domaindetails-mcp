@@ -1,3 +1,6 @@
+import { normalizeDomain } from '../for-sale.js';
+import { readJson, plainText } from '../lib/http.js';
+
 // Wire contract for both hosted servers and the npm stdio client.
 const domain = { type: 'string', maxLength: 253, description: 'Registrable domain, e.g. example.co.uk' };
 const options = {
@@ -71,7 +74,46 @@ export const discoveryDefinitions = [
   ),
 ];
 
-export async function callDiscovery(base, name, args, request = fetch) {
+const names = new Set(discoveryDefinitions.map(tool => tool.name));
+const fail = message => { throw new Error(message); };
+
+// Validate locally before anything leaves the machine: only declared fields,
+// bounded sizes, canonical ASCII domain names.
+export function discoveryArguments(name, input) {
+  const tool = discoveryDefinitions.find(t => t.name === name) || fail('Unknown tool: ' + name);
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) fail('Expected an arguments object');
+  const allowed = tool.inputSchema.properties;
+  for (const key of Object.keys(input)) if (!Object.hasOwn(allowed, key)) fail('Unknown argument: ' + plainText(key, 40));
+  for (const key of tool.inputSchema.required) if (input[key] === undefined) fail('Missing argument: ' + key);
+  const args = {};
+  if (input.idea !== undefined) {
+    const idea = typeof input.idea === 'string' ? input.idea.replace(/\s+/g, ' ').trim() : '';
+    if (!idea || idea.length > 160 || /[\u0000-\u001f\u007f-\u009f]/.test(idea)) fail('Expected 1 to 160 characters of keywords');
+    args.idea = idea;
+  }
+  if (input.domain !== undefined) args.domain = normalizeDomain(input.domain);
+  if (input.domains !== undefined) {
+    if (!Array.isArray(input.domains) || !input.domains.length || input.domains.length > 10) fail('Supply 1 to 10 domains');
+    args.domains = [...new Set(input.domains.map(normalizeDomain))];
+  }
+  if (input.extensions !== undefined) {
+    if (!Array.isArray(input.extensions) || !input.extensions.length || input.extensions.length > 4) fail('Supply 1 to 4 extensions');
+    args.extensions = [...new Set(input.extensions.map(value => {
+      const ext = typeof value === 'string' ? value.trim().toLowerCase().replace(/^\./, '') : '';
+      if (ext.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)?$/.test(ext)) fail('Expected extensions such as com or co.uk');
+      return ext;
+    }))];
+  }
+  if (input.limit !== undefined) {
+    if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 10) fail('Expected a limit from 1 to 10');
+    args.limit = input.limit;
+  }
+  return args;
+}
+
+export async function callDiscovery(base, name, input, request = fetch) {
+  if (!names.has(name)) fail('Unknown tool: ' + name);
+  const args = discoveryArguments(name, input);
   const response = await request(base.replace(/\/$/, '') + '/mcp/call-tool', {
     method: 'POST',
     redirect: 'error',
@@ -85,8 +127,10 @@ export async function callDiscovery(base, name, args, request = fetch) {
         ? 'Lookup limit reached. Retry in a minute.'
         : 'Domain research is temporarily unavailable.',
     );
-  const result = await response.json();
-  if (!Array.isArray(result?.content) || (!result.isError && !result.structuredContent)) {
+  const result = await readJson(response);
+  const structured = result?.structuredContent;
+  if (!Array.isArray(result?.content)
+      || (!result.isError && (structured === null || typeof structured !== 'object' || Array.isArray(structured)))) {
     throw new Error('Invalid domain research response.');
   }
   return result;

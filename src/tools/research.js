@@ -1,9 +1,12 @@
 import { discoveryDefinitions, callDiscovery } from './discovery.js';
 import { normalizeDomain } from '../for-sale.js';
+import { readJson, plainText } from '../lib/http.js';
+
+const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
 function tool(name, description, properties = {}) {
   return { name, description, inputSchema: { type: 'object', properties,
-    required: Object.keys(properties), additionalProperties: false } };
+    required: Object.keys(properties), additionalProperties: false }, annotations: readOnly };
 }
 const domain = { domain: { type: 'string' } };
 const monitored = { domain_id: { type: 'integer', minimum: 1, description: 'ID from list_monitored_domains' } };
@@ -66,7 +69,9 @@ export class ResearchTools {
       signal: AbortSignal.timeout(15000), redirect: 'error',
     });
     if (!response.ok) throw new Error('Domain Details API returned HTTP ' + response.status);
-    return response.json();
+    const data = await readJson(response);
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid Domain Details API response');
+    return data;
   }
 
   async marketplace(domain) {
@@ -77,8 +82,9 @@ export class ResearchTools {
         params: { name: 'marketplace_search', arguments: { domain } } }),
     });
     if (!response.ok) throw new Error('Marketplace server returned HTTP ' + response.status);
-    const message = await response.json();
-    if (message.error || message.id !== 1) throw new Error('Marketplace search unavailable');
+    const body = await readJson(response);
+    const message = Array.isArray(body) ? body.find(m => m?.id === 1) : body;
+    if (!message || message.error || message.id !== 1 || message.result?.isError) throw new Error('Marketplace search unavailable');
     return message.result?.structuredContent;
   }
 
@@ -92,10 +98,12 @@ export class ResearchTools {
     }
   }
 
-  async execute(name, args = {}) {
+  async execute(name, input) {
+    const args = input ?? {};
+    if (typeof args !== 'object' || Array.isArray(args)) throw new Error('Expected an arguments object');
     if (discoveryDefinitions.some(tool => tool.name === name)) {
       const result = await callDiscovery('https://mcp.domaindetails.com', name, args, this.request);
-      if (result.isError) throw new Error(result.content[0]?.text || 'Domain research failed.');
+      if (result.isError) throw new Error(plainText(result.content[0]?.text) || 'Domain research failed.');
       return result.structuredContent;
     }
     switch (name) {
@@ -118,6 +126,7 @@ export class ResearchTools {
       }
       case 'list_monitored_domains': {
         const data = await this.account('monitored-domains');
+        if (!Array.isArray(data.domains)) throw new Error('Invalid Domain Details API response');
         return { domains: data.domains.map(({ id, domain, last_checked, last_changed, paused, expiration_date }) =>
           ({ id, domain, last_checked, last_changed, paused, expiration_date })) };
       }
@@ -127,6 +136,7 @@ export class ResearchTools {
         if (!Number.isSafeInteger(id) || id < 1) throw new Error('Expected a positive monitored domain ID');
         if (name === 'domain_price_history') return this.account('aftermarket-monitor/' + id + '/price-series?limit=100');
         const data = await this.account('domain-history/' + id + '?changesOnly=true&limit=50');
+        if (!Array.isArray(data.history)) throw new Error('Invalid Domain Details API response');
         return { history: data.history.map(({ lookupTime, changes }) => ({ lookupTime, changes })) };
       }
       default: throw new Error('Unknown tool: ' + name);

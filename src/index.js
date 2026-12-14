@@ -7,6 +7,10 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { DomainLookupTool } from "./tools/domain-lookup.js";
+import { readFileSync } from "node:fs";
+
+// package.json sits one level above both src/ and build/.
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 /**
  * DomainDetails MCP Server
@@ -17,7 +21,7 @@ class DomainDetailsMcpServer {
     this.server = new Server(
       {
         name: "domaindetails-mcp",
-        version: "1.1.0",
+        version,
       },
       {
         capabilities: {
@@ -44,6 +48,7 @@ class DomainDetailsMcpServer {
       const { name, arguments: args } = request.params;
 
       try {
+        if (args != null && (typeof args !== 'object' || Array.isArray(args))) throw new Error('Expected an arguments object');
         const result = name === 'domain_for_sale' ? await forSale(args?.domain)
           : name === 'domain_lookup' ? await this.domainLookupTool.execute(args)
           : await this.research.execute(name, args);

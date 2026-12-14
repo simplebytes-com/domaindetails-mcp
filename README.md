@@ -18,6 +18,11 @@ https://mcp.domaindetails.com/mcp
 | `marketplace_search` | Whether a domain is listed for sale on eight aftermarket platforms, with asking prices |
 | `domain_pricing` | Registration and renewal prices from Namecheap |
 | `dns_lookup` | A, AAAA, MX, TXT, NS, CNAME, SOA and other DNS records |
+| `domain_generate` | Domain candidates from short keywords, with registration quotes |
+| `domain_alternatives` | Spelling variants, related names and other extensions for a domain |
+| `domain_bulk_check` | Registration and renewal quotes for up to ten domains |
+| `domain_purchase_options` | New registration cost or aftermarket asking prices for one domain |
+| `domain_lifecycle` | Registry status, expiry, holds, redemption and pending deletion |
 
 - **Claude (web and desktop)**: Settings > Connectors > Add custom connector, then paste the URL.
 - **Claude Code**: `claude mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
@@ -29,9 +34,11 @@ https://mcp.domaindetails.com/mcp
 
 Setup guides and privacy details: https://domaindetails.com/mcp-server
 
-### Domain discovery (unreleased)
+### Domain discovery
 
-These five tools use the hosted service even when called over local stdio. They send public keywords, domain names and extension choices without your account token. Generated names may be checked with Namecheap and marketplaces. Avoid confidential ideas. Deploy the hosted tools before updating clients.
+The npm package (1.3.0 and later) also exposes these five tools over local stdio. They call the hosted service. They send public keywords, domain names and extension choices, never your account token. Generated names may be checked with Namecheap and marketplaces, so avoid confidential ideas.
+
+Arguments are validated locally before any request: unknown fields are rejected, domains are converted to ASCII, and lists are capped at the sizes shown.
 
 | Tool | Example arguments |
 |---|---|
@@ -41,7 +48,7 @@ These five tools use the hosted service even when called over local stdio. They 
 | `domain_purchase_options` | `{"domain":"example.com"}` (registration or aftermarket, no transaction) |
 | `domain_lifecycle` | `{"domain":"example.com"}` (registry stages, no guaranteed drop date) |
 
-The npm package runs a local stdio server. The following tools return JSON text and structured results.
+The npm package runs a local stdio server. The following tools run locally or through the hosted marketplace search. Every tool is read-only and returns JSON text and structured results. Remote responses are limited to 1 MB and redirects are refused.
 
 | Local tool | Input and behavior |
 |---|---|

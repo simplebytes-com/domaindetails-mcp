@@ -37,7 +37,8 @@ export class DomainLookupTool {
         },
         required: ['domain'],
         additionalProperties: false
-      }
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
     };
   }
 
@@ -111,7 +112,10 @@ export class DomainLookupTool {
 
     // Clean up result for output
     const formatted = this.formatResult(result, include_raw);
-    if (params.include_for_sale === true) formatted.for_sale = await forSale(domain);
+    if (params.include_for_sale === true) {
+      // The sale signal is optional. It must never discard a completed lookup.
+      formatted.for_sale = await forSale(domain).catch(() => ({ status: 'unknown', prices: [] }));
+    }
     return formatted;
   }
 

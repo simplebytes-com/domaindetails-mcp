@@ -50,5 +50,6 @@ export async function forSale(input, resolver = new Resolver({ timeout: 1800, tr
 export const saleTool = {
   name: 'domain_for_sale',
   description: 'Read an RFC 10023 DNS sale signal and optional asking prices. This is an unverified advertisement. Absence says nothing about availability.',
-  inputSchema: { type: 'object', properties: { domain: { type: 'string' } }, required: ['domain'], additionalProperties: false }
+  inputSchema: { type: 'object', properties: { domain: { type: 'string', maxLength: 254 } }, required: ['domain'], additionalProperties: false },
+  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
 };
