@@ -48,3 +48,20 @@ test('bearer is sent only to account routes and account responses omit notes and
   assert.match(calls.at(-1).url,/aftermarket-monitor\/1\/price-series/);
   await assert.rejects(tools.execute('domain_change_history', {domain_id:'a/b'}));
 });
+
+test('discovery tools forward only public arguments and surface errors', async () => {
+  const tools = new ResearchTools(null, 'private', async (url, init) => {
+    assert.equal(url, 'https://mcp.domaindetails.com/mcp/call-tool');
+    assert.ok(!JSON.stringify(init).includes('private'));
+    const { name, arguments: args } = JSON.parse(init.body);
+    assert.deepEqual(args, {domain});
+    return Response.json(name === 'domain_lifecycle'
+      ? {content: [], structuredContent: {stage:'registered'}}
+      : {content:[{text:'Try later'}],isError:true});
+  });
+  for (const name of ['domain_generate','domain_alternatives','domain_bulk_check','domain_purchase_options','domain_lifecycle']) {
+    assert.ok(new ResearchTools(null, '').definitions.some(tool => tool.name === name));
+  }
+  assert.deepEqual(await tools.execute('domain_lifecycle',{domain}),{stage:'registered'});
+  await assert.rejects(tools.execute('domain_purchase_options',{domain}),/Try later/);
+});

@@ -4,7 +4,7 @@ A Model Context Protocol (MCP) server that provides comprehensive domain researc
 
 ## Hosted server (no install)
 
-DomainDetails runs a hosted remote MCP server with four read-only tools and no API key:
+DomainDetails runs a hosted remote MCP server with read-only tools and no API key:
 
 ```
 https://mcp.domaindetails.com/mcp
@@ -14,18 +14,30 @@ https://mcp.domaindetails.com/mcp
 |---|---|
 | `domain_lookup` | RDAP with WHOIS fallback: registration status, registrar, dates, status codes, nameservers |
 | `marketplace_search` | Whether a domain is listed for sale on eight aftermarket platforms, with asking prices |
-| `domain_pricing` | Registration and renewal prices across registrars |
+| `domain_pricing` | Registration and renewal prices from Namecheap |
 | `dns_lookup` | A, AAAA, MX, TXT, NS, CNAME, SOA and other DNS records |
 
 - **Claude (web and desktop)**: Settings > Connectors > Add custom connector, then paste the URL.
 - **Claude Code**: `claude mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
 - **ChatGPT**: with developer mode on, add a custom connector using `https://chatgpt.domaindetails.com/mcp` (same tools plus result widgets).
-- **Cursor**: add `{"mcpServers": {"domaindetails": {"url": "https://mcp.domaindetails.com/mcp"}}}` to `~/.cursor/mcp.json`.
+- **Grok Build**: `grok mcp add --transport http domaindetails https://mcp.domaindetails.com/mcp`
 - **VS Code**: `code --add-mcp '{"name":"domaindetails","type":"http","url":"https://mcp.domaindetails.com/mcp"}'`
 - **Gemini CLI**: `gemini extensions install https://github.com/simplebytes-com/domaindetails-mcp`
 - **Any other client**: point it at the URL using Streamable HTTP transport.
 
 Setup guides and privacy details: https://domaindetails.com/mcp-server
+
+### Domain discovery (unreleased)
+
+These five tools use the hosted service even when called over local stdio. They send public keywords, domain names and extension choices without your account token. Generated names may be checked with Namecheap and marketplaces. Avoid confidential ideas. Deploy the hosted tools before updating clients.
+
+| Tool | Example arguments |
+|---|---|
+| `domain_generate` | `{"idea":"coffee roaster","extensions":["com","co"],"limit":4}` |
+| `domain_alternatives` | `{"domain":"example.com","extensions":["io","co.uk"]}` |
+| `domain_bulk_check` | `{"domains":["example.com","example.org"]}` (up to 10) |
+| `domain_purchase_options` | `{"domain":"example.com"}` (registration or aftermarket, no transaction) |
+| `domain_lifecycle` | `{"domain":"example.com"}` (registry stages, no guaranteed drop date) |
 
 The npm package runs a local stdio server. The following tools return JSON text and structured results.
 
@@ -108,19 +120,10 @@ Or manually add to `~/.claude/claude_desktop_config.json`:
 }
 ```
 
-### Cursor
+### Grok Build
 
-Add to your Cursor MCP configuration at `~/.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "domaindetails": {
-      "command": "npx",
-      "args": ["-y", "domaindetails-mcp"]
-    }
-  }
-}
+```sh
+grok mcp add domaindetails npx -- -y domaindetails-mcp
 ```
 
 ### Windsurf

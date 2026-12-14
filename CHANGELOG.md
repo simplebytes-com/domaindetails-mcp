@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add five hosted discovery tools over stdio and document Grok Build setup.
+
 - Check single-label sale signals, exclude the entire ARPA tree, and count DNS TXT octets correctly for UTF-8 text.
 
 - Add structured availability, bulk lookup, marketplace comparison, and opt-in read-only account history tools.

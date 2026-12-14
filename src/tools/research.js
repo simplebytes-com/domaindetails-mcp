@@ -1,3 +1,4 @@
+import { discoveryDefinitions, callDiscovery } from './discovery.js';
 import { normalizeDomain } from '../for-sale.js';
 
 function tool(name, description, properties = {}) {
@@ -9,6 +10,7 @@ const monitored = { domain_id: { type: 'integer', minimum: 1, description: 'ID f
 
 export function researchDefinitions(authenticated) {
   const tools = [
+    ...discoveryDefinitions,
     tool('marketplace_check', 'Check marketplace listing evidence. Provider failures remain unknown.', domain),
     tool('compare_marketplace_prices', 'Rank fixed asking prices within each currency. Bids and offers are listed separately.', domain),
     tool('check_domain_availability', 'Check registration evidence. A missing registry entry does not guarantee registrability.', domain),
@@ -91,6 +93,11 @@ export class ResearchTools {
   }
 
   async execute(name, args = {}) {
+    if (discoveryDefinitions.some(tool => tool.name === name)) {
+      const result = await callDiscovery('https://mcp.domaindetails.com', name, args, this.request);
+      if (result.isError) throw new Error(result.content[0]?.text || 'Domain research failed.');
+      return result.structuredContent;
+    }
     switch (name) {
       case 'marketplace_check':
       case 'compare_marketplace_prices': {
