@@ -123,3 +123,21 @@ for (const entrypoint of ['../src/index.js', '../build/index.js']) {
     }
   });
 }
+
+test('registration lookups stop reading oversized RDAP and WHOIS bodies', async () => {
+  const { RdapClient } = await import('../src/lib/rdap.js');
+  const { WhoisClient } = await import('../src/lib/whois.js');
+  const original = globalThis.fetch;
+  const options = [];
+  globalThis.fetch = async (url, init) => {
+    options.push(init);
+    return new Response('{"pad":"' + 'a'.repeat(4_100_000) + '"}', { headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    await assert.rejects(new RdapClient().lookupDomain('example.com'), /too large/);
+    await assert.rejects(new WhoisClient().lookupDomain('example.com'), /too large/);
+    assert.equal(options.at(-1).redirect, 'error');
+  } finally {
+    globalThis.fetch = original;
+  }
+});

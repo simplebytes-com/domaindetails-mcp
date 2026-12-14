@@ -1,4 +1,7 @@
 import { RegistryDetector } from '../services/registry-detector.js';
+import { readText } from './http.js';
+
+const MAX_LOOKUP_BYTES = 4_000_000;
 
 export class WhoisUpstreamError extends Error {
   constructor(message, options) {
@@ -54,12 +57,14 @@ export class WhoisClient {
           'User-Agent': 'RDAP-MCP-Server/1.0.0',
           'Accept': 'application/json'
         },
+        redirect: 'error',
         signal: AbortSignal.timeout(this.timeout)
       });
       if (!response.ok) {
         throw new WhoisUpstreamError(`WHOIS API returned HTTP ${response.status}`);
       }
-      const data = await response.json();
+      // Bounded read: registries and upstreams control the body size.
+      const data = JSON.parse(await readText(response, MAX_LOOKUP_BYTES));
       if (!data || typeof data !== 'object' || Array.isArray(data) ||
           data.error || data.success === false || data.status === 'error') {
         throw new WhoisUpstreamError('WHOIS API returned an unsuccessful response');
