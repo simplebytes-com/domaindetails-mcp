@@ -73,6 +73,7 @@ test('marketplace calls accept JSON or SSE replies and reject tool errors', asyn
   assert.equal((await run(Response.json(rpc))).status, 'not_listed');
   assert.equal((await run(sse(': ping\n\nevent: message\ndata: {"jsonrpc":"2.0","method":"notifications/progress"}\n\nevent: message\r\ndata: ' + JSON.stringify(rpc) + '\r\n\r\n'))).status, 'not_listed');
   assert.equal((await run(sse('event: message\rdata: ' + JSON.stringify(rpc) + '\r\r'))).status, 'not_listed');
+  assert.equal((await run(sse(String.fromCharCode(0xFEFF) + 'data: ' + JSON.stringify(rpc) + '\n\n'))).status, 'not_listed');
   await assert.rejects(run(sse('event: message\ndata: {"jsonrpc":"2.0","id":2,"result":{}}\n\n')), /unavailable/);
   await assert.rejects(run(Response.json({ jsonrpc: '2.0', id: 1, result: { isError: true, content: [] } })), /unavailable/);
   await assert.rejects(run(Response.json({ jsonrpc: '2.0', id: 1, result: {} })), /Invalid marketplace response/);

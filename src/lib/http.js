@@ -45,8 +45,8 @@ export async function readJson(response, limit) {
   const type = String(response.headers?.get?.('content-type') || '').toLowerCase();
   if (!type.includes('text/event-stream')) return parse(text);
   const messages = [];
-  // SSE allows CRLF, LF or a lone CR as the line ending.
-  const lines = text.replace(/\r\n?/g, '\n');
+  // SSE allows CRLF, LF or a lone CR as the line ending, and one leading BOM.
+  const lines = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   for (const block of lines.split(/\n{2,}/)) {
     const data = block.split('\n').filter(line => line.startsWith('data:'))
       .map(line => line.slice(5).replace(/^ /, '')).join('\n');

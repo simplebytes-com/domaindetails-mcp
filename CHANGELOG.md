@@ -8,7 +8,7 @@
 - Report the package version as the MCP server version (was fixed at 1.1.0) and mark every tool read-only in its annotations.
 - A failed sale-signal check no longer discards a completed `domain_lookup`.
 - Require Node.js 20 or later, matching the upgraded SDK's dependencies. Node 18 is no longer supported.
-- Release connections for rejected responses and accept CR-only SSE line endings.
+- Release connections for rejected responses and accept CR-only SSE line endings and a leading byte order mark.
 - Upgrade `@modelcontextprotocol/sdk` from 0.6 to 1.32 and esbuild to 0.28. `npm audit` reports no known vulnerabilities.
 - README and `llms-install.md` list the nine hosted tools and the local tool set. 61 checks pass, including offline stdio checks of the source and bundled entrypoints.
 - Merge the mcpservers.org badge from main.
